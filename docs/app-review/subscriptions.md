@@ -13,7 +13,6 @@
 ## Verification
 
 - `node scripts/check_learning_upgrade.cjs`: rejects editorial dictionary garbage, finds inflected lemmas and persists successful Korean results.
-- `node scripts/check_player_settings.mjs`: repeated restoration never seeks/restarts, background transient rate reset is ignored, supported caption font size restores.
 - Native quota harness: first two/concurrent reservations, failed analysis release, existing-video access, daily reset and clock rollback pass.
 - Mobile browser: short meaning shrinks to about 89 px; long meaning scrolls within 168 px maximum. Caption alignment is exactly two line heights below the reader header.
 - Release archive build 24 passed. No TestFlight upload or App Review submission has been made for this change yet.
