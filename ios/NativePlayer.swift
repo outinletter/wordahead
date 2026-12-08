@@ -15,7 +15,7 @@ final class NativePlayerModel: ObservableObject {
         guard let web else { return }
         if name == "seek", let time = value as? Double {
             guard ready else { queuedTime = time; return }
-            let payload: [String: Any] = ["action": "seek", "videoId": videoID, "start": max(0,time), "play": true, "rate": UserDefaults.standard.dictionary(forKey: "WordAheadYouTubeSettings")?["rate"] as? Double ?? 1]
+            let payload: [String: Any] = ["action": "seek", "videoId": videoID, "start": max(0,time), "play": true]
             if let data = try? JSONSerialization.data(withJSONObject: payload), let json = String(data: data, encoding: .utf8) { web.evaluateJavaScript("WordAheadYouTube.load(\(json))") }
         } else if name == "pause" {
             isPlaying = false
@@ -34,7 +34,7 @@ final class NativePlayerModel: ObservableObject {
     }
     func didLoad() {
         ready = true
-        let payload: [String: Any] = ["action": "load", "videoId": videoID, "start": start, "play": false, "rate": UserDefaults.standard.dictionary(forKey: "WordAheadYouTubeSettings")?["rate"] as? Double ?? 1]
+        let payload: [String: Any] = ["action": "load", "videoId": videoID, "start": start, "play": false]
         if let data = try? JSONSerialization.data(withJSONObject: payload), let json = String(data: data, encoding: .utf8) { web?.evaluateJavaScript("WordAheadYouTube.load(\(json))") }
         restoreSettings()
         if let queuedTime { command("seek", value: queuedTime); self.queuedTime = nil }
@@ -57,7 +57,7 @@ struct NativeYouTubePlayer: UIViewRepresentable {
     func updateUIView(_ view: WKWebView, context: Context) {}
     static let rateKey = "WordAheadPlaybackRate"
     // Runs inside every frame (including the YouTube iframe): keeps the page "visible" so playback survives screen-off,
-    // and pins the video's playback rate to the user's last explicit choice (a change counts as explicit only right after a touch).
+    // and pins the video's playback rate to the user's last choice (the only rate source; YouTube's own resets on load/seek are undone).
     static func frameScript() -> WKUserScript {
         let saved = UserDefaults.standard.double(forKey: rateKey)
         let source = """
@@ -70,17 +70,20 @@ struct NativeYouTubePlayer: UIViewRepresentable {
               document.addEventListener(n,function(e){e.stopImmediatePropagation()},true);
             });
           }catch(e){}
-          var desired=\(saved > 0 ? String(saved) : "null"),lastTouch=0,internal=false;
+          var desired=\(saved > 0 ? String(saved) : "null"),lastTouch=0,guardUntil=0,internal=false;
           ['touchstart','touchend','pointerdown','pointerup','mousedown','click'].forEach(function(n){window.addEventListener(n,function(){lastTouch=Date.now()},true)});
           function video(){return document.querySelector('video')}
           function apply(){var v=video();if(v&&desired&&Math.abs(v.playbackRate-desired)>0.001){internal=true;v.playbackRate=desired;setTimeout(function(){internal=false},50)}}
+          // YouTube resets the rate on its own whenever a source loads or seeks; only inside that short window is a change ignored (and undone),
+          // unless the user touched the frame just before. Every other change is the user's choice and becomes the single saved rate.
+          ['loadstart','emptied','loadedmetadata','seeking'].forEach(function(n){document.addEventListener(n,function(){guardUntil=Date.now()+1500;apply()},true)});
           document.addEventListener('ratechange',function(e){
             var v=e.target;if(!(v instanceof HTMLVideoElement)||internal)return;
-            if(Date.now()-lastTouch<3000){desired=v.playbackRate;try{window.webkit.messageHandlers.youtubeState.postMessage({rate:desired})}catch(x){}}
-            else if(desired){apply()}
+            var now=Date.now();
+            if(now-lastTouch<1500||now>guardUntil){desired=v.playbackRate;try{window.webkit.messageHandlers.youtubeState.postMessage({rate:desired})}catch(x){}}
+            else{apply()}
           },true);
-          ['loadedmetadata','play','playing','seeked'].forEach(function(n){document.addEventListener(n,apply,true)});
-          setInterval(function(){if(Date.now()-lastTouch>3000)apply()},400);
+          ['play','playing','seeked'].forEach(function(n){document.addEventListener(n,function(){if(Date.now()<guardUntil)apply()},true)});
         })();
         """
         return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false)

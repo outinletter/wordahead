@@ -4,32 +4,22 @@ import UniformTypeIdentifiers
 final class ShareViewController: UIViewController {
     private var sharedURL: URL?
     private let message = UILabel()
-    private let openButton = UIButton(type:.system)
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
-        message.text = "YouTube 링크를 확인하고 있어요…"
+        // No confirmation step: the link is saved and the app opens as soon as a YouTube URL is found.
+        view.backgroundColor = .clear
         message.textAlignment = .center
         message.numberOfLines = 0
-        message.font = .preferredFont(forTextStyle:.body)
-        openButton.setTitle("WordAhead에 추가",for:.normal)
-        openButton.titleLabel?.font = .preferredFont(forTextStyle:.headline)
-        openButton.backgroundColor = UIColor(red:0.08,green:0.54,blue:0.47,alpha:1)
-        openButton.tintColor = .white
-        openButton.layer.cornerRadius = 12
-        openButton.heightAnchor.constraint(equalToConstant:52).isActive = true
-        openButton.isEnabled = false
-        openButton.addTarget(self,action:#selector(saveLink),for:.touchUpInside)
-        let stack = UIStackView(arrangedSubviews:[message,openButton])
-        stack.axis = .vertical
-        stack.spacing = 18
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(stack)
+        message.font = .preferredFont(forTextStyle:.subheadline)
+        message.textColor = .secondaryLabel
+        message.text = "WordAhead에 추가하는 중…"
+        message.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(message)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo:view.safeAreaLayoutGuide.leadingAnchor,constant:24),
-            stack.trailingAnchor.constraint(equalTo:view.safeAreaLayoutGuide.trailingAnchor,constant:-24),
-            stack.centerYAnchor.constraint(equalTo:view.centerYAnchor)
+            message.leadingAnchor.constraint(equalTo:view.safeAreaLayoutGuide.leadingAnchor,constant:24),
+            message.trailingAnchor.constraint(equalTo:view.safeAreaLayoutGuide.trailingAnchor,constant:-24),
+            message.centerYAnchor.constraint(equalTo:view.centerYAnchor)
         ])
         findSharedURL()
     }
@@ -50,7 +40,7 @@ final class ShareViewController: UIViewController {
             let candidate = (item as? URL)?.absoluteString ?? (item as? String)
             DispatchQueue.main.async {
                 guard let self else{return}
-                if let candidate,let url=self.youtubeURL(in:candidate){self.sharedURL=url;self.message.text=url.absoluteString;self.saveLink()}
+                if let candidate,let url=self.youtubeURL(in:candidate){self.sharedURL=url;self.saveLink()}
                 else{self.load(from:providers,index:index+1)}
             }
         }
@@ -68,13 +58,11 @@ final class ShareViewController: UIViewController {
         return nil
     }
 
-    private func showInvalid(){message.text="YouTube 동영상 링크를 공유해주세요.";openButton.isEnabled=false}
+    private func showInvalid(){message.text="YouTube 동영상 링크를 공유해주세요.";DispatchQueue.main.asyncAfter(deadline:.now()+1.5){[weak self] in self?.extensionContext?.completeRequest(returningItems:nil)}}
 
     @objc private func saveLink(){
         guard let sharedURL,let defaults=UserDefaults(suiteName:"group.com.addvalue.wordahead") else{showInvalid();return}
         defaults.set(sharedURL.absoluteString,forKey:"pendingYouTubeURL")
-        message.text="WordAhead를 여는 중…"
-        openButton.isEnabled=false
         var components=URLComponents(); components.scheme="wordahead"; components.host="open"; components.queryItems=[URLQueryItem(name:"url",value:sharedURL.absoluteString)]
         if let appURL=components.url { openApp(appURL) }
         DispatchQueue.main.asyncAfter(deadline:.now()+0.3){[weak self] in self?.extensionContext?.completeRequest(returningItems:nil)}
