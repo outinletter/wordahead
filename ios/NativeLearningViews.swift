@@ -506,6 +506,11 @@ private struct NativePanelCorners: Shape {
     func path(in rect: CGRect) -> Path { Path(UIBezierPath(roundedRect: rect, byRoundingCorners: [.topLeft, .topRight], cornerRadii: CGSize(width: 12, height: 12)).cgPath) }
 }
 
+struct SystemDictionaryView: UIViewControllerRepresentable {
+    let term: String
+    func makeUIViewController(context: Context) -> UIReferenceLibraryViewController { UIReferenceLibraryViewController(term: term) }
+    func updateUIViewController(_ controller: UIReferenceLibraryViewController, context: Context) {}
+}
 struct NativeMeaningView: View {
     @ObservedObject var store: NativeLearningStore
     let word: String
@@ -519,6 +524,7 @@ struct NativeMeaningView: View {
     @State private var dragOffset: CGFloat = 0
     @Environment(\.dismiss) private var dismiss
     private var definition: String { loading ? "사전에서 뜻을 찾는 중…" : meaning?.definition.isEmpty == false ? meaning!.definition : "오프라인 사전 미수록 · 다시 조회" }
+    @State private var showSystemDictionary = false
     private let height: Double = 80
     var body: some View {
         VStack(spacing: 0) {
@@ -533,6 +539,7 @@ struct NativeMeaningView: View {
                 Button {
                     if let onSpeak { onSpeak() } else { store.speak(word) }
                 } label: { Image(systemName: "speaker.wave.2.fill").font(.wa(12)).foregroundStyle(Color(red: 0.33, green: 0.42, blue: 0.44)).frame(width: 30, height: 30).background(Color(red: 0.96, green: 0.97, blue: 0.96), in: Circle()) }.accessibilityLabel(Text("발음 듣기"))
+                Button { showSystemDictionary = true } label: { Image(systemName: "book.fill").font(.wa(12)).foregroundStyle(Color(red: 0.33, green: 0.42, blue: 0.44)).frame(width: 30, height: 30).background(Color(red: 0.96, green: 0.97, blue: 0.96), in: Circle()) }.accessibilityLabel(Text("iOS 사전 보기"))
                 Button(action: close) { Image(systemName: "xmark").font(.wa(12, .bold)).foregroundStyle(Color(red: 0.33, green: 0.42, blue: 0.44)).frame(width: 30, height: 30).background(Color(red: 0.96, green: 0.97, blue: 0.96), in: Circle()) }.accessibilityLabel(Text("사전 닫기"))
             }.frame(height: 30)
             ScrollView {
@@ -552,6 +559,7 @@ struct NativeMeaningView: View {
         .background(GeometryReader { geometry in Color.clear.onAppear { width = geometry.size.width - 40 }.onChange(of: geometry.size.width) { width = $0 - 40 } })
         .background { WordAheadStyle.sheet.clipShape(NativePanelCorners()).ignoresSafeArea(edges: .bottom) }
         .offset(y: max(0, dragOffset))
+        .sheet(isPresented: $showSystemDictionary) { SystemDictionaryView(term: word).ignoresSafeArea() }
         .task(id: word) {
             if let quick = store.quickMeaning(word) {
                 meaning = quick; loading = false

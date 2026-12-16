@@ -8,7 +8,8 @@
 ## 다음 할 일
 - [ ] 기기 확인: 공유 후 유튜브에 남는지, 다른 앱 사용 후 재생 복귀, 배속 유지 (ios/NativeLearningViews.swift, ios/NativePlayer.swift)
 - [ ] 심사 결과 확인 (App Store Connect › 앱 심사)
-- [ ] (결정 대기) 오프라인 뜻 확대: 불규칙 활용형 매핑, 새 사전 데이터 (ios/NativeLearningStore.swift meaning())
+- [ ] 기기 확인: 활용형 뜻, 단어 패널의 iOS 사전 버튼, 영상 가져온 뒤 오프라인 뜻 (ios/NativeLearningStore.swift)
+- [ ] 다음 제출 때 심사 메모에 '가져올 때 단어 최대 150개를 MyMemory로 전송' 반영
 
 ## 주의사항 / 결정된 사항
 - 이 Mac의 Xcode: `/Applications/Xcode-Internal.app/Contents/Developer`(`Xcode.app`은 심볼릭 링크). 경로를 다시 확인하고 전역 선택은 바꾸지 않는다. 빌드는 `DEVELOPER_DIR=/Applications/Xcode-Internal.app/Contents/Developer`로. 팀 `A7QB8PT33N`, 번들 `com.addvalue.wordahead`.
@@ -22,6 +23,7 @@
 - APP_SUBMISSION_INFO.md에 WordAhead 행 없음: 처리방침은 outinletter.github.io/wordahead/privacy.html 사용.
 
 ## 최근 세션 로그
+- 2026-12-17 — 오프라인 뜻 개선 3가지·처리방침 갱신, 커밋·푸시 / 미설치
 - 2026-12-17 — 먼저 살펴볼 단어 목록의 행 밀림 수정(빌드만 통과) / 기기 확인, 푸시 대기
 - 2026-12-17 — 공유 시 앱 전환 제거, 재생 복귀 수정, 커밋·푸시 / 기기 확인 남음
 - 2026-12-09 — 1.1.6 (57) 업로드·심사 제출(영상 없이) / 심사 결과 대기

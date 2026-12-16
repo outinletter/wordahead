@@ -277,8 +277,18 @@ final class NativeLearningStore: ObservableObject {
             let video = LearningVideo(data: data)
             videos.removeAll { $0.id == video.id }; videos.insert(video, at: 0); persist()
             await subscription.finishAnalysis(id, success: true); await refreshBilling()
+            prefetchMeanings(video)
             return video.id
         } catch { await subscription.finishAnalysis(id, success: false); throw error }
+    }
+    // Saves meanings of this video's study words while still online, so they show offline later.
+    // Capped to stay within the free translation quota.
+    private func prefetchMeanings(_ video: LearningVideo) {
+        Task {
+            for word in previewWords(video).prefix(150) where quickMeaning(word) == nil {
+                _ = await meaning(word, online: true, track: false)
+            }
+        }
     }
     func speak(_ word: String, onFinish: (() -> Void)? = nil) {
         speakerCoordinator.onFinish = onFinish
@@ -291,7 +301,7 @@ final class NativeLearningStore: ObservableObject {
     nonisolated static var meaningCacheKey: String { language == "ko" ? "wa-korean-meanings" : "wa-meanings-" + language }
     nonisolated static func isMeaning(_ value: String) -> Bool {
         let hangul = value.range(of: "[가-힣]", options: .regularExpression) != nil
-        return !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (language == "ko" ? hangul : !hangul) && !["한글 뜻을 찾지 못", "뜻을 확인하는 중", "사전에서 뜻을 찾는 중", "저장된 뜻 확인 중", "오프라인 사전 미수록", "뜻을 조회하는 중"].contains(where: value.contains)
+        return !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (language == "ko" ? hangul : !hangul) && !["MYMEMORY WARNING", "한글 뜻을 찾지 못", "뜻을 확인하는 중", "사전에서 뜻을 찾는 중", "저장된 뜻 확인 중", "오프라인 사전 미수록", "뜻을 조회하는 중"].contains(where: value.contains)
     }
     func quickMeaning(_ raw: String) -> WordMeaning? {
         let key = Self.key(raw)
@@ -304,6 +314,8 @@ final class NativeLearningStore: ObservableObject {
         }
         return nil
     }
+    // Inflected forms the suffix rules below cannot reach; used only when the word itself has no entry.
+    private static let irregularForms: [String: String] = ["am": "be", "is": "be", "are": "be", "was": "be", "were": "be", "been": "be", "being": "be", "has": "have", "had": "have", "having": "have", "does": "do", "did": "do", "done": "do", "goes": "go", "went": "go", "gone": "go", "said": "say", "got": "get", "gotten": "get", "made": "make", "knew": "know", "known": "know", "thought": "think", "took": "take", "taken": "take", "saw": "see", "seen": "see", "came": "come", "found": "find", "gave": "give", "given": "give", "told": "tell", "became": "become", "left": "leave", "felt": "feel", "brought": "bring", "began": "begin", "begun": "begin", "kept": "keep", "held": "hold", "wrote": "write", "written": "write", "stood": "stand", "heard": "hear", "meant": "mean", "met": "meet", "ran": "run", "paid": "pay", "sat": "sit", "spoke": "speak", "spoken": "speak", "led": "lead", "grew": "grow", "grown": "grow", "lost": "lose", "fell": "fall", "fallen": "fall", "sent": "send", "built": "build", "understood": "understand", "drew": "draw", "drawn": "draw", "broke": "break", "broken": "break", "spent": "spend", "rose": "rise", "risen": "rise", "drove": "drive", "driven": "drive", "bought": "buy", "wore": "wear", "worn": "wear", "chose": "choose", "chosen": "choose", "sought": "seek", "threw": "throw", "thrown": "throw", "caught": "catch", "dealt": "deal", "won": "win", "forgot": "forget", "forgotten": "forget", "sold": "sell", "fought": "fight", "taught": "teach", "ate": "eat", "eaten": "eat", "sang": "sing", "sung": "sing", "drank": "drink", "drunk": "drink", "swam": "swim", "swum": "swim", "flew": "fly", "flown": "fly", "slept": "sleep", "shook": "shake", "shaken": "shake", "stole": "steal", "stolen": "steal", "froze": "freeze", "frozen": "freeze", "hid": "hide", "hidden": "hide", "rode": "ride", "ridden": "ride", "bit": "bite", "bitten": "bite", "blew": "blow", "blown": "blow", "hung": "hang", "shot": "shoot", "stuck": "stick", "struck": "strike", "swore": "swear", "sworn": "swear", "tore": "tear", "torn": "tear", "woke": "wake", "woken": "wake", "swept": "sweep", "bent": "bend", "lent": "lend", "lit": "light", "fed": "feed", "fled": "flee", "dug": "dig", "laid": "lay", "men": "man", "women": "woman", "children": "child", "feet": "foot", "teeth": "tooth", "mice": "mouse", "geese": "goose", "people": "person", "lives": "life", "wives": "wife", "knives": "knife", "leaves": "leaf", "halves": "half", "shelves": "shelf", "analyses": "analysis", "crises": "crisis", "criteria": "criterion", "phenomena": "phenomenon", "better": "good", "best": "good", "worse": "bad", "worst": "bad", "bigger": "big", "biggest": "big", "farther": "far", "farthest": "far", "further": "far", "furthest": "far"]
     func meaning(_ raw: String, online: Bool = true, track: Bool = true) async -> WordMeaning {
         let key = Self.key(raw)
         if online && track {
@@ -328,6 +340,7 @@ final class NativeLearningStore: ObservableObject {
             cache[key] = [result.phonetic, result.part, result.definition]; document[Self.meaningCacheKey] = cache; persist(); return result
         }
         var candidates = [key]
+        if let base = Self.irregularForms[key] { candidates.append(base) }
         if key.hasSuffix("ies") { candidates.append(String(key.dropLast(3)) + "y") }
         for suffix in ["ing", "ed", "es", "s"] where key.count > suffix.count + 2 && key.hasSuffix(suffix) {
             let stem = String(key.dropLast(suffix.count)); candidates += [stem, stem + "e"]
