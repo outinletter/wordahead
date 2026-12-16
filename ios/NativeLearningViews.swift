@@ -653,6 +653,8 @@ struct NativePreviewView: View {
     @State private var checked: Set<String> = []
     @State private var showMoveConfirmation = false
     @State private var moving = false
+    // Ranking is fixed while the sheet is open so rows never move under the reader.
+    @State private var list: [String] = []
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         VStack(spacing: 0) {
@@ -675,7 +677,7 @@ struct NativePreviewView: View {
                     Divider().padding(.horizontal, 16)
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            ForEach(store.previewWords(video), id: \.self) { word in
+                            ForEach(list, id: \.self) { word in
                                 NativePreviewRow(store: store, word: word, fontSize: fontSize, wordColumnWidth: wordColumnWidth, checked: Binding(get: { checked.contains(word) }, set: { value in if value { checked.insert(word) } else { checked.remove(word) } }))
                                 Divider()
                             }
@@ -684,6 +686,7 @@ struct NativePreviewView: View {
                 }
             }
         }.tint(WordAheadStyle.teal)
+        .onAppear { if list.isEmpty { list = store.previewWords(video) } }
         .interactiveDismissDisabled(!checked.isEmpty)
         .alert("선택한 단어를 알고 있어요로 표시할까요?", isPresented: $showMoveConfirmation) {
             Button("알고 있어요로 표시") { moveAndClose() }
@@ -698,7 +701,7 @@ struct NativePreviewView: View {
     private func moveAndClose() {
         moving = true
         Task {
-            let ordered = store.previewWords(video).filter(checked.contains)
+            let ordered = list.filter(checked.contains)
             await store.savePreviewWords(ordered, video: video)
             moving = false
             dismiss()
@@ -735,7 +738,8 @@ struct NativePreviewRow: View {
         }.padding(.vertical, 1)
         .task(id: word) {
             if let quick = store.quickMeaning(word) { meaning = quick }
-            meaning = await store.meaning(word, online: true)
+            // Showing a row is not a user lookup; counting it would change the ranking.
+            meaning = await store.meaning(word, online: true, track: false)
         }
     }
 }

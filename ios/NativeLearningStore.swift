@@ -304,9 +304,9 @@ final class NativeLearningStore: ObservableObject {
         }
         return nil
     }
-    func meaning(_ raw: String, online: Bool = true) async -> WordMeaning {
+    func meaning(_ raw: String, online: Bool = true, track: Bool = true) async -> WordMeaning {
         let key = Self.key(raw)
-        if online {
+        if online && track {
             var profiles = document["wa-profile"] as? [String: [String: Any]] ?? [:]
             var profile = profiles[key] ?? [:]; profile["lookups"] = (profile["lookups"] as? Int ?? 0) + 1; profiles[key] = profile
             document["wa-profile"] = profiles
