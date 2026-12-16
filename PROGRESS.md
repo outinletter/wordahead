@@ -1,15 +1,15 @@
 # PROGRESS — WordAhead
 
 ## 현재 상태
-- 1.1.6 (57) 심사 제출 완료(2026-12-09), 결과 미확인.
-- 1.1.6 이후 수정(빌드만 통과, 미설치): 공유 시 앱 전환 없이 대기열(pendingYouTubeURLs)에 저장, 앱 복귀 시 오디오 재활성화+현재 위치 재탐색.
-- AGENTS.md 삭제는 미커밋(이 작업 밖의 변경).
+- 1.1.6 배포됨. 1.1.7 (58) 심사 제출(2026-12-17, 심사 대기, 영상 첨부 없음).
+- 1.1.7: 공유 시 앱 전환 없음, 앱 복귀 재생, 단어 목록 순서 고정, 활용형 뜻·iOS 사전 버튼·뜻 미리 저장.
+- 1.1.7 코드는 아이폰에 설치함, 동작 확인은 사용자 몫. AGENTS.md 삭제는 미커밋.
 
 ## 다음 할 일
 - [ ] 기기 확인: 공유 후 유튜브에 남는지, 다른 앱 사용 후 재생 복귀, 배속 유지 (ios/NativeLearningViews.swift, ios/NativePlayer.swift)
-- [ ] 심사 결과 확인 (App Store Connect › 앱 심사)
+- [ ] 1.1.7 심사 결과 확인 (App Store Connect › 앱 심사)
 - [ ] 기기 확인: 활용형 뜻, 단어 패널의 iOS 사전 버튼, 영상 가져온 뒤 오프라인 뜻 (ios/NativeLearningStore.swift)
-- [ ] 다음 제출 때 심사 메모에 '가져올 때 단어 최대 150개를 MyMemory로 전송' 반영
+- [ ] 프로모션 텍스트가 비어 있음: 넣을지 결정 (APP_ASO_RULES.md)
 
 ## 주의사항 / 결정된 사항
 - 이 Mac의 Xcode: `/Applications/Xcode-Internal.app/Contents/Developer`(`Xcode.app`은 심볼릭 링크). 경로를 다시 확인하고 전역 선택은 바꾸지 않는다. 빌드는 `DEVELOPER_DIR=/Applications/Xcode-Internal.app/Contents/Developer`로. 팀 `A7QB8PT33N`, 번들 `com.addvalue.wordahead`.
@@ -23,6 +23,7 @@
 - APP_SUBMISSION_INFO.md에 WordAhead 행 없음: 처리방침은 outinletter.github.io/wordahead/privacy.html 사용.
 
 ## 최근 세션 로그
+- 2026-12-17 — 1.1.7 (58) 업로드·심사 제출 / 심사 결과 대기
 - 2026-12-17 — 오프라인 뜻 개선 3가지·처리방침 갱신, 커밋·푸시 / 미설치
 - 2026-12-17 — 먼저 살펴볼 단어 목록의 행 밀림 수정(빌드만 통과) / 기기 확인, 푸시 대기
 - 2026-12-17 — 공유 시 앱 전환 제거, 재생 복귀 수정, 커밋·푸시 / 기기 확인 남음
