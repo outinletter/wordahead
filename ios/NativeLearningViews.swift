@@ -298,6 +298,7 @@ struct NativeReaderView: View {
     @State private var showTools = false
     @State private var toast: String?
     @State private var restoredRead = false
+    @State private var playingBeforeLeave: Bool?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dismiss) private var dismiss
@@ -379,11 +380,17 @@ struct NativeReaderView: View {
         }
         .onDisappear { if let player { player.command("pause"); store.setPosition(videoID, time: player.time) } }
         .onChange(of: scenePhase) { phase in
+            if phase != .active, playingBeforeLeave == nil { playingBeforeLeave = player?.isPlaying }
             if phase == .background, let player {
                 store.setPosition(videoID, time: player.time)
                 if player.isPlaying { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { player.command("play") } }
             }
-            else if phase == .active { player?.command("resume") }
+            else if phase == .active {
+                PlaybackAudio.configure()
+                player?.command("resume")
+                if let playing = playingBeforeLeave { player?.command("recover", value: playing) }
+                playingBeforeLeave = nil
+            }
         }
     }
     @ViewBuilder private func content(_ video: LearningVideo) -> some View {

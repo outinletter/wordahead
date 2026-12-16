@@ -7,8 +7,8 @@ final class ShareViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // No confirmation step: the link is saved and the app opens as soon as a YouTube URL is found.
-        view.backgroundColor = .clear
+        // No confirmation step: the link is saved as soon as a YouTube URL is found.
+        view.backgroundColor = .systemBackground
         message.textAlignment = .center
         message.numberOfLines = 0
         message.font = .preferredFont(forTextStyle:.subheadline)
@@ -60,20 +60,15 @@ final class ShareViewController: UIViewController {
 
     private func showInvalid(){message.text="YouTube 동영상 링크를 공유해주세요.";DispatchQueue.main.asyncAfter(deadline:.now()+1.5){[weak self] in self?.extensionContext?.completeRequest(returningItems:nil)}}
 
-    @objc private func saveLink(){
+    // Only queue the link; the user stays in the current app and WordAhead adds it on its next launch or foreground.
+    private func saveLink(){
         guard let sharedURL,let defaults=UserDefaults(suiteName:"group.com.addvalue.wordahead") else{showInvalid();return}
-        defaults.set(sharedURL.absoluteString,forKey:"pendingYouTubeURL")
-        var components=URLComponents(); components.scheme="wordahead"; components.host="open"; components.queryItems=[URLQueryItem(name:"url",value:sharedURL.absoluteString)]
-        if let appURL=components.url { openApp(appURL) }
-        DispatchQueue.main.asyncAfter(deadline:.now()+0.3){[weak self] in self?.extensionContext?.completeRequest(returningItems:nil)}
-    }
-
-    private func openApp(_ url:URL){
-        var responder:UIResponder?=self
-        while let current=responder {
-            if let application=current as? UIApplication { application.open(url,options:[:],completionHandler:nil); return }
-            responder=current.next
-        }
-        extensionContext?.open(url,completionHandler:nil)
+        var queue=defaults.stringArray(forKey:"pendingYouTubeURLs") ?? []
+        queue.append(sharedURL.absoluteString)
+        defaults.set(queue,forKey:"pendingYouTubeURLs")
+        message.text="WordAhead 목록에 추가했어요"
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        UIAccessibility.post(notification:.announcement,argument:message.text)
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.8){[weak self] in self?.extensionContext?.completeRequest(returningItems:nil)}
     }
 }

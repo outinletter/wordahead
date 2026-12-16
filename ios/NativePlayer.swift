@@ -25,6 +25,10 @@ final class NativePlayerModel: ObservableObject {
             web.evaluateJavaScript("WordAheadYouTube.load({action:'play'})")
         } else if name == "resume" {
             restoreSettings()
+        } else if name == "recover", let play = value as? Bool, ready, time > 0 {
+            // After another app, the embedded player can ignore play until it is re-seeked.
+            let payload: [String: Any] = ["action": "seek", "videoId": videoID, "start": time, "play": play]
+            if let data = try? JSONSerialization.data(withJSONObject: payload), let json = String(data: data, encoding: .utf8) { web.evaluateJavaScript("WordAheadYouTube.load(\(json))") }
         }
     }
     func restoreSettings() {

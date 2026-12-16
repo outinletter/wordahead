@@ -32,9 +32,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationWillEnterForeground(_ application: UIApplication) { consumeShare() }
     private func consumeShare() {
         let defaults = UserDefaults(suiteName: "group.com.addvalue.wordahead")
-        if let value = defaults?.string(forKey: "pendingYouTubeURL"), let url = URL(string: value) {
-            defaults?.removeObject(forKey: "pendingYouTubeURL"); receive(url)
-        }
+        let queue = defaults?.stringArray(forKey: "pendingYouTubeURLs") ?? []
+        defaults?.removeObject(forKey: "pendingYouTubeURLs")
+        for value in queue { if let url = URL(string: value) { receive(url) } }
     }
     private func receive(_ url: URL) {
         let value = url.scheme == "wordahead" ? URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "url" })?.value : url.absoluteString
